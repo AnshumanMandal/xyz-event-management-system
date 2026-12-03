@@ -12,6 +12,13 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Logging.ClearProviders();
+builder.Logging.AddSimpleConsole(options =>
+{
+    options.TimestampFormat = "yyyy-MM-dd HH:mm:ss ";
+    options.IncludeScopes = true;
+});
+
 var provider = builder.Configuration["DatabaseProvider"] ?? "Sqlite";
 var connStr = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=xyzevents.db";
 
@@ -59,6 +66,7 @@ builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<IEventService, EventService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 builder.Services.AddControllers();
 builder.Services.AddHealthChecks();
@@ -111,5 +119,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHealthChecks("/health");
+app.MapFallbackToFile("index.html");
 
+app.Logger.LogInformation("XYZ Events API started with database provider {DatabaseProvider}", provider);
 app.Run();

@@ -26,3 +26,11 @@ public interface IReportService
     Task<DashboardReportDto> GetDashboardReportAsync();
     Task<string> ExportAttendanceCsvAsync();
 }
+
+public interface INotificationService
+{
+    Task<List<NotificationResponse>> GetMyNotificationsAsync(string userId);
+    Task<bool> MarkAsReadAsync(Guid notificationId, string userId);
+    Task<(int SentCount, string? EventTitle, string? Error)> SendEventReminderAsync(
+        Guid eventId, string userId, bool isAdmin, string? customMessage = null);
+}

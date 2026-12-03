@@ -40,6 +40,15 @@ public class BookingService : IBookingService
         };
 
         _db.Bookings.Add(booking);
+        _db.Notifications.Add(new Notification
+        {
+            UserId = userId,
+            Type = NotificationType.BookingConfirmation,
+            Title = status == BookingStatus.Confirmed ? "Booking Confirmed" : "Added to Waitlist",
+            Message = status == BookingStatus.Confirmed
+                ? $"Your seat for '{ev.Title}' is confirmed."
+                : $"'{ev.Title}' is currently full. You have been added to the waitlist."
+        });
         await _db.SaveChangesAsync();
 
         return (MapToResponse(booking, ev), null);
@@ -58,8 +67,17 @@ public class BookingService : IBookingService
             return (false, "Booking is already cancelled.");
 
         var wasConfirmed = booking.Status == BookingStatus.Confirmed;
+        var eventTitle = booking.Event?.Title ?? "Event";
         booking.Status = BookingStatus.Cancelled;
         booking.CancelledAtUtc = DateTime.UtcNow;
+
+        _db.Notifications.Add(new Notification
+        {
+            UserId = booking.ParticipantId,
+            Type = NotificationType.CancellationAlert,
+            Title = "Booking Cancelled",
+            Message = $"Your booking for '{eventTitle}' has been cancelled."
+        });
 
         // Auto-promote oldest waitlisted participant when a confirmed seat opens
         if (wasConfirmed)
@@ -70,7 +88,16 @@ public class BookingService : IBookingService
                 .FirstOrDefaultAsync();
 
             if (nextWaitlisted != null)
+            {
                 nextWaitlisted.Status = BookingStatus.Confirmed;
+                _db.Notifications.Add(new Notification
+                {
+                    UserId = nextWaitlisted.ParticipantId,
+                    Type = NotificationType.WaitlistPromotion,
+                    Title = "Waitlist Promoted!",
+                    Message = $"A seat opened up! Your booking for '{eventTitle}' is now confirmed."
+                });
+            }
         }
 
         await _db.SaveChangesAsync();
