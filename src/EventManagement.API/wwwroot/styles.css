@@ -131,7 +131,23 @@ label { display: grid; gap: .3rem; font-size: .92rem; font-weight: 650; }
 .auth-content h2 { font-size: clamp(1.7rem, 3.5vw, 2.45rem); }
 .auth-content > p { margin: .55rem 0 1.5rem; }
 .auth-content .form-stack > button { justify-self: stretch; }
-.password-field { display: flex; gap: .45rem; margin-top: -.65rem; }
+.password-field { position: relative; display: flex; align-items: center; margin-top: -.65rem; }
+.password-field input { padding-right: 2.75rem; }
+.password-toggle {
+  position: absolute;
+  right: .35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: .3rem;
+  background: transparent;
+  color: var(--muted);
+}
+.password-toggle:hover { background: #eaf0fb; color: var(--navy); border-color: var(--line); }
 .demo { margin-top: 1.6rem; padding-top: 1.35rem; border-top: 1px solid var(--line); }
 .demo .actions { margin: .65rem 0 .4rem; }
 

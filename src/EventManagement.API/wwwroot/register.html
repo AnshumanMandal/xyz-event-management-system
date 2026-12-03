@@ -24,7 +24,11 @@
       <form id="auth-form" class="form-stack" novalidate>
         <label>Full name<input name="fullName" autocomplete="name" required minlength="2" maxlength="100"></label>
         <label>Email address<input name="email" type="email" autocomplete="username" required></label>
-        <label>Password<input name="password" type="password" autocomplete="new-password" required minlength="8" aria-describedby="password-hint"></label>
+        <label for="reg-password">Password</label>
+        <div class="password-field">
+          <input id="reg-password" name="password" type="password" autocomplete="new-password" required minlength="8" aria-describedby="password-hint">
+          <button type="button" class="password-toggle" data-password-toggle aria-controls="reg-password" aria-label="Show password" aria-pressed="false"></button>
+        </div>
         <p id="password-hint" class="muted small" aria-live="polite">Use 8 or more characters, an uppercase letter, a lowercase letter, and a digit.</p>
         <label>Role<select name="role" required><option value="Participant">Participant</option><option value="EventOrganiser">Event organiser</option></select></label>
         <p class="feedback" data-feedback role="alert" hidden></p>

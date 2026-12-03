@@ -84,10 +84,22 @@
           <section class="panel">
             <h2>Change password</h2>
             <form id="password-form" class="form-stack" novalidate>
-              <label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required></label>
-              <label>New password<input name="newPassword" type="password" autocomplete="new-password" required minlength="8" aria-describedby="change-password-hint"></label>
+              <label for="current-password">Current password</label>
+              <div class="password-field">
+                <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required>
+                <button type="button" class="password-toggle" data-password-toggle aria-controls="current-password" aria-label="Show password" aria-pressed="false"></button>
+              </div>
+              <label for="new-password">New password</label>
+              <div class="password-field">
+                <input id="new-password" name="newPassword" type="password" autocomplete="new-password" required minlength="8" aria-describedby="change-password-hint">
+                <button type="button" class="password-toggle" data-password-toggle aria-controls="new-password" aria-label="Show password" aria-pressed="false"></button>
+              </div>
               <p class="muted small" id="change-password-hint">Use 8 or more characters, an uppercase letter, a lowercase letter, and a digit.</p>
-              <label>Confirm new password<input name="confirmPassword" type="password" autocomplete="new-password" required></label>
+              <label for="confirm-password">Confirm new password</label>
+              <div class="password-field">
+                <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" required>
+                <button type="button" class="password-toggle" data-password-toggle aria-controls="confirm-password" aria-label="Show password" aria-pressed="false"></button>
+              </div>
               <p class="feedback" data-feedback role="alert" hidden></p>
               <button type="submit">Change password</button>
             </form>
