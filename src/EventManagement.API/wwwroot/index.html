@@ -1,124 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#182951">
-  <title>Dashboard | XYZ Events</title>
-  <link rel="stylesheet" href="/styles.css">
-  <script type="module" src="/dashboard.js"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#182951" />
+  <title>XYZ Events Pvt Ltd | Event Management System</title>
+  <script type="module" crossorigin src="/assets/index-DYa3J3RK.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-EemJsaD7.css">
 </head>
-<body class="dashboard">
-  <p id="session-status" class="session-status" role="status">Checking your session…</p>
-  <div id="dashboard" hidden>
-    <header class="topbar">
-      <div class="wrap topbar-inner">
-        <a class="brand" href="/index.html"><span class="brand-mark" aria-hidden="true">X</span> XYZ Events</a>
-        <div class="account">
-          <div class="account-details">
-            <div class="account-identity"><strong id="account-name"></strong><span id="account-role" class="role-badge"></span></div>
-            <span id="account-subtitle" class="small"></span>
-          </div>
-          <button type="button" class="secondary" id="sign-out">Sign out</button>
-        </div>
-      </div>
-    </header>
-    <nav class="workspace-nav" aria-label="Dashboard">
-      <div class="wrap nav-inner" id="workspace-nav">
-        <button type="button" data-view="events" aria-controls="events" hidden>Browse Events</button>
-        <button type="button" data-view="bookings" aria-controls="bookings" hidden>My Bookings</button>
-        <button type="button" data-view="manage" aria-controls="manage" hidden>Manage Events</button>
-        <button type="button" data-view="reports" aria-controls="reports" hidden>Reports</button>
-        <button type="button" data-view="users" aria-controls="users" hidden>Users (Admin)</button>
-        <button type="button" data-view="profile" aria-controls="profile" hidden>My Profile</button>
-      </div>
-    </nav>
-    <main class="wrap workspace">
-      <p id="notice" class="feedback notice" role="status" hidden></p>
-      <section id="events" data-panel hidden aria-labelledby="events-heading">
-        <header class="section-head events-head">
-          <div><h1 id="events-heading">Browse events</h1><p>Find an event and reserve your seat.</p></div>
-        </header>
-        <form id="event-filters" class="filters">
-          <label>Search events<input name="search" type="search" placeholder="Event name or location"></label>
-          <label>Category<select name="category"><option value="">All categories</option></select></label>
-          <button type="submit">Search</button>
-        </form>
-        <div id="event-list" class="event-grid" aria-live="polite"></div>
-      </section>
-      <section id="bookings" data-panel hidden aria-labelledby="bookings-heading">
-        <header class="section-head"><div><h1 id="bookings-heading">My bookings</h1><p>Check your seat and waitlist status.</p></div></header>
-        <div id="booking-list"></div>
-      </section>
-      <section id="manage" data-panel hidden aria-labelledby="manage-heading">
-        <header class="section-head">
-          <div><h1 id="manage-heading">Manage events</h1><p>Create drafts, publish events, and view participants.</p></div>
-          <button type="button" id="create-event">Create event</button>
-        </header>
-        <div id="manage-list"></div>
-      </section>
-      <section id="reports" data-panel hidden aria-labelledby="reports-heading">
-        <header class="section-head">
-          <div><h1 id="reports-heading">Reports</h1><p>Review bookings, attendance, and capacity.</p></div>
-          <button type="button" id="export-report">Download CSV report</button>
-        </header>
-        <div id="report-summary" class="metrics"></div>
-        <div id="report-list"></div>
-      </section>
-      <section id="users" data-panel hidden aria-labelledby="users-heading">
-        <header class="section-head"><div><h1 id="users-heading">User management</h1><p>Review accounts and update access roles.</p></div></header>
-        <div id="user-list"></div>
-      </section>
-      <section id="profile" data-panel hidden aria-labelledby="profile-heading">
-        <header class="section-head"><div><h1 id="profile-heading">My profile</h1><p>Update your display name or change your password.</p></div></header>
-        <div class="profile-grid">
-          <section class="panel">
-            <h2>Account details</h2>
-            <form id="profile-form" class="form-stack" novalidate>
-              <label>Full name<input name="fullName" autocomplete="name" required minlength="2" maxlength="100"></label>
-              <label>Email address<input name="email" type="email" readonly></label>
-              <p class="feedback" data-feedback role="alert" hidden></p>
-              <button type="submit">Save name</button>
-            </form>
-          </section>
-          <section class="panel">
-            <h2>Change password</h2>
-            <form id="password-form" class="form-stack" novalidate>
-              <label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required></label>
-              <label>New password<input name="newPassword" type="password" autocomplete="new-password" required minlength="8" aria-describedby="change-password-hint"></label>
-              <p class="muted small" id="change-password-hint">Use 8 or more characters, an uppercase letter, a lowercase letter, and a digit.</p>
-              <label>Confirm new password<input name="confirmPassword" type="password" autocomplete="new-password" required></label>
-              <p class="feedback" data-feedback role="alert" hidden></p>
-              <button type="submit">Change password</button>
-            </form>
-          </section>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <dialog id="event-dialog" aria-labelledby="event-dialog-heading">
-    <header class="dialog-head"><h2 id="event-dialog-heading"></h2><button type="button" class="secondary" data-close>Close</button></header>
-    <form id="event-form" class="form-stack" novalidate>
-      <label>Title<input name="title" required minlength="3" maxlength="150"></label>
-      <label>Description<textarea name="description" required maxlength="2000" rows="3"></textarea></label>
-      <div class="form-grid">
-        <label>Category<input name="category" required maxlength="80" placeholder="e.g. Workshop"></label>
-        <label>Location<input name="location" required maxlength="200"></label>
-        <label>Start date and time<input name="start" type="datetime-local" required></label>
-        <label>End date and time<input name="end" type="datetime-local" required></label>
-      </div>
-      <p class="muted small">Times use your device’s time zone.</p>
-      <label>Capacity<input name="capacity" type="number" required min="1" max="100000" step="1" inputmode="numeric"></label>
-      <p class="feedback" data-feedback role="alert" hidden></p>
-      <button type="submit"></button>
-    </form>
-  </dialog>
-
-  <dialog id="participants-dialog" class="wide-dialog" aria-labelledby="participants-heading">
-    <header class="dialog-head"><h2 id="participants-heading">Participants</h2><button type="button" class="secondary" data-close>Close</button></header>
-    <p class="muted" id="participants-event"></p>
-    <div id="participant-list" aria-live="polite"></div>
-  </dialog>
+<body>
+  <div id="root"></div>
 </body>
 </html>

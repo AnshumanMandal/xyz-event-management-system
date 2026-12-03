@@ -1,0 +1,21 @@
+services:
+  xyzevents-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      DatabaseProvider: Sqlite
+      ConnectionStrings__DefaultConnection: Data Source=/app/data/xyzevents.db
+      Jwt__Key: ${JWT_KEY:-XYZEventsLocalDockerDevSecretKey_AtLeast32Chars!}
+      Jwt__Issuer: XYZEventsAPI
+      Jwt__Audience: XYZEventsClient
+    volumes:
+      - xyzevents_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  xyzevents_data:
