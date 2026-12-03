@@ -24,4 +24,5 @@ public interface IBookingService
 public interface IReportService
 {
     Task<DashboardReportDto> GetDashboardReportAsync();
+    Task<string> ExportAttendanceCsvAsync();
 }
