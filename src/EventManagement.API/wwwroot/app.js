@@ -164,7 +164,7 @@ function initialiseAuth(page) {
     });
   }
 
-  bindForm(form, async () => {
+  bindForm(form, async (_, message) => {
     const body = { email: email.value.trim(), password: password.value };
     if (page === 'register') body.fullName = textValue(fullName, 'Full name', 2);
     if (!body.email || !email.validity.valid) fieldError(email, 'Enter a valid email address.');
@@ -176,6 +176,14 @@ function initialiseAuth(page) {
     }
 
     const session = await api('/auth/' + page, { method: 'POST', body, authenticated: false });
+    if (!session.isApproved || !session.token) {
+      form.reset();
+      const hint = byId('password-hint');
+      if (hint) hint.textContent = 'Use 8 or more characters, an uppercase letter, a lowercase letter, and a digit.';
+      feedback(message, session.message || 'Your Event Organiser account has been created and is pending SuperAdmin approval.', false);
+      return;
+    }
+
     localStorage.setItem(sessionKey, JSON.stringify(session));
     location.replace('/index.html');
   });

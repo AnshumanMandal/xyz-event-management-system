@@ -34,8 +34,9 @@ public class AuthController : ControllerBase
         if (existing != null)
             return Conflict(new { message = "An account with this email already exists." });
 
-        // Prevent public self-registration as SuperAdmin
-        var assignedRole = request.Role == UserRoles.EventOrganiser
+        // Prevent public self-registration as SuperAdmin; EventOrganiser requires SuperAdmin approval
+        var isOrganiserRequest = request.Role == UserRoles.EventOrganiser;
+        var assignedRole = isOrganiserRequest
             ? UserRoles.EventOrganiser
             : UserRoles.Participant;
 
@@ -44,7 +45,8 @@ public class AuthController : ControllerBase
             FullName = request.FullName.Trim(),
             Email = request.Email.Trim(),
             UserName = request.Email.Trim(),
-            EmailConfirmed = true
+            EmailConfirmed = true,
+            IsApproved = !isOrganiserRequest
         };
 
         var result = await _userManager.CreateAsync(user, request.Password);
@@ -52,9 +54,22 @@ public class AuthController : ControllerBase
             return BadRequest(new { errors = result.Errors.Select(e => e.Description) });
 
         await _userManager.AddToRoleAsync(user, assignedRole);
+
+        if (isOrganiserRequest)
+        {
+            return Accepted(new AuthResponse(
+                string.Empty,
+                user.Email!,
+                user.FullName,
+                assignedRole,
+                DateTime.MinValue,
+                IsApproved: false,
+                Message: "Your Event Organiser account has been created and is pending SuperAdmin approval."));
+        }
+
         var (token, expires) = _jwt.GenerateToken(user, assignedRole);
 
-        return Ok(new AuthResponse(token, user.Email!, user.FullName, assignedRole, expires));
+        return Ok(new AuthResponse(token, user.Email!, user.FullName, assignedRole, expires, IsApproved: true));
     }
 
     [HttpPost("login")]
@@ -64,11 +79,14 @@ public class AuthController : ControllerBase
         if (user == null || !await _userManager.CheckPasswordAsync(user, request.Password))
             return Unauthorized(new { message = "Invalid email or password." });
 
+        if (!user.IsApproved)
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Your Event Organiser account is pending SuperAdmin approval." });
+
         var roles = await _userManager.GetRolesAsync(user);
         var role = roles.FirstOrDefault() ?? UserRoles.Participant;
         var (token, expires) = _jwt.GenerateToken(user, role);
 
-        return Ok(new AuthResponse(token, user.Email!, user.FullName, role, expires));
+        return Ok(new AuthResponse(token, user.Email!, user.FullName, role, expires, IsApproved: true));
     }
 
     [Authorize(Roles = UserRoles.SuperAdmin)]
@@ -79,7 +97,7 @@ public class AuthController : ControllerBase
         var list = new List<UserSummaryDto>();
         foreach (var u in users)
             list.Add(await GetUserSummaryAsync(u));
-        return Ok(list);
+        return Ok(list.OrderBy(u => u.IsApproved).ThenBy(u => u.FullName).ToList());
     }
 
     [Authorize]
@@ -88,6 +106,7 @@ public class AuthController : ControllerBase
     {
         var user = await _userManager.GetUserAsync(User);
         if (user == null) return Unauthorized();
+        if (!user.IsApproved) return Forbid();
 
         return Ok(await GetUserSummaryAsync(user));
     }
@@ -131,7 +150,48 @@ public class AuthController : ControllerBase
     private async Task<UserSummaryDto> GetUserSummaryAsync(ApplicationUser user)
     {
         var roles = await _userManager.GetRolesAsync(user);
-        return new UserSummaryDto(user.Id, user.FullName, user.Email ?? "", roles.FirstOrDefault() ?? UserRoles.Participant);
+        return new UserSummaryDto(
+            user.Id,
+            user.FullName,
+            user.Email ?? "",
+            roles.FirstOrDefault() ?? UserRoles.Participant,
+            user.IsApproved);
+    }
+
+    [Authorize(Roles = UserRoles.SuperAdmin)]
+    [HttpPost("users/{userId}/approve")]
+    public async Task<IActionResult> ApproveUser(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null) return NotFound();
+
+        if (!user.IsApproved)
+        {
+            user.IsApproved = true;
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+                return BadRequest(new { errors = result.Errors.Select(e => e.Description) });
+        }
+
+        return NoContent();
+    }
+
+    [Authorize(Roles = UserRoles.SuperAdmin)]
+    [HttpPost("users/{userId}/reject")]
+    public async Task<IActionResult> RejectUser(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null) return NotFound();
+        if (user.Id == _userManager.GetUserId(User))
+            return BadRequest(new { message = "You cannot reject your own account." });
+        if (user.IsApproved)
+            return BadRequest(new { message = "Only pending accounts can be rejected." });
+
+        var result = await _userManager.DeleteAsync(user);
+        if (!result.Succeeded)
+            return BadRequest(new { errors = result.Errors.Select(e => e.Description) });
+
+        return NoContent();
     }
 
     [Authorize(Roles = UserRoles.SuperAdmin)]
@@ -147,6 +207,12 @@ public class AuthController : ControllerBase
         var currentRoles = await _userManager.GetRolesAsync(user);
         await _userManager.RemoveFromRolesAsync(user, currentRoles);
         await _userManager.AddToRoleAsync(user, request.Role);
+
+        if (!user.IsApproved)
+        {
+            user.IsApproved = true;
+            await _userManager.UpdateAsync(user);
+        }
 
         return NoContent();
     }

@@ -335,10 +335,35 @@ function roleSelect(user) {
   return select;
 }
 
+function approvalActions(user) {
+  const actions = element('div', '', 'actions');
+  actions.append(
+    actionButton('Approve', async () => {
+      await api('/auth/users/' + encodeURIComponent(user.id) + '/approve', { method: 'POST' });
+      feedback(notice, 'Approved ' + user.fullName + '.', false);
+      await loadUsers();
+    }, 'primary'),
+    actionButton('Reject', async () => {
+      if (!confirm('Reject and remove pending account for ' + user.fullName + '?')) return;
+      await api('/auth/users/' + encodeURIComponent(user.id) + '/reject', { method: 'POST' });
+      feedback(notice, 'Rejected pending request for ' + user.fullName + '.', false);
+      await loadUsers();
+    }, 'danger')
+  );
+  return actions;
+}
+
 async function loadUsers() {
   const users = await api('/auth/users');
-  renderTable(byId('user-list'), ['Name', 'Email', 'Role', 'Change role'],
-    users.map(user => [user.fullName, user.email, roleLabel(user.role), roleSelect(user)]), 'No users found.');
+  renderTable(byId('user-list'), ['Name', 'Email', 'Role', 'Status', 'Change role', 'Approval'],
+    users.map(user => [
+      user.fullName,
+      user.email,
+      roleLabel(user.role),
+      badge(user.isApproved ? 'Approved' : 'Pending approval', user.isApproved ? 'positive' : 'warning'),
+      roleSelect(user),
+      user.isApproved ? '—' : approvalActions(user)
+    ]), 'No users found.');
 }
 
 function renderProfile(account) {

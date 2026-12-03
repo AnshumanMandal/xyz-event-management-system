@@ -19,7 +19,7 @@ Use the address printed by the application.
 | Path | What it opens |
 | --- | --- |
 | /login.html | Sign in or fill in a demo account |
-| /register.html | Register as a Participant or EventOrganiser |
+| /register.html | Register as a Participant or request an EventOrganiser account (requires SuperAdmin approval) |
 | /index.html | Dashboard, with a redirect to sign-in when authentication is required |
 | /swagger | Interactive API documentation |
 | /health | Application health endpoint |
@@ -41,8 +41,8 @@ The sign-in page has quick-fill buttons for these seeded accounts.
 | Role | Default tab | Other tabs | Permissions |
 | --- | --- | --- | --- |
 | Participant | Browse Events | My Bookings, My Profile | Filter and search published events, book seats or join the waitlist, and cancel own bookings. |
-| EventOrganiser | Manage Events | Reports, My Profile | Create and manage own events, view participant lists, cancel bookings for events they own, and export attendance reports. |
-| SuperAdmin | Reports | Manage Events, Users (Admin), My Profile | Manage all events and bookings, view participant lists, export attendance reports, and manage user roles. |
+| EventOrganiser | Manage Events | Reports, My Profile | New EventOrganiser registrations require SuperAdmin approval before signing in. Once approved: create and manage own events, view participant lists, cancel bookings for events they own, and export attendance reports. |
+| SuperAdmin | Reports | Manage Events, Users (Admin), My Profile | Approve or reject pending EventOrganiser accounts, manage all events and bookings, view participant lists, export attendance reports, and manage user roles. |
 
 All three roles can update their display name and change their password in **My Profile**. Organisers and admins can create drafts, edit events, publish them, cancel them, and delete them within their permissions.
 
@@ -51,7 +51,7 @@ All three roles can update their display name and change their password in **My 
 1. Sign in as **EventOrganiser**. Create a draft with a capacity of one, review the pre-filled dates, then publish it.
 2. Sign in as **Participant**. Search for the event or filter by category, book the available seat, and open **My Bookings** to confirm the status.
 3. Register a second Participant and book the same event to join the waitlist. Cancel the original booking to demonstrate automatic waitlist promotion.
-4. Sign in as **SuperAdmin**. Open **Manage Events** to view participants, then download the attendance CSV from **Reports**.
+4. Sign in as **SuperAdmin**. Open **Users (Admin)** to approve or reject pending **EventOrganiser** registrations (or update roles), open **Manage Events** to view participants, then download the attendance CSV from **Reports**.
 
 ## API reference
 
@@ -60,7 +60,7 @@ Swagger lists the request schemas and status codes. To try a protected endpoint,
 | Area | Endpoints |
 | --- | --- |
 | Authentication and profile | POST /api/auth/register, POST /api/auth/login, GET /api/auth/me, PUT /api/auth/profile, POST /api/auth/change-password |
-| User administration | GET /api/auth/users, PUT /api/auth/users/{userId}/role |
+| User administration | GET /api/auth/users, POST /api/auth/users/{userId}/approve, POST /api/auth/users/{userId}/reject, PUT /api/auth/users/{userId}/role |
 | Events | GET /api/events, GET /api/events/{id}, POST /api/events, PUT /api/events/{id}, POST /api/events/{id}/publish, POST /api/events/{id}/cancel, DELETE /api/events/{id} |
 | Bookings | POST /api/bookings/{eventId}, GET /api/bookings/my, GET /api/bookings/event/{eventId}, DELETE /api/bookings/{bookingId} |
 | Reports | GET /api/reports/dashboard, GET /api/reports/export |

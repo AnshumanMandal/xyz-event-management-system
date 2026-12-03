@@ -19,14 +19,17 @@ public record AuthResponse(
     string Email,
     string FullName,
     string Role,
-    DateTime ExpiresAtUtc
+    DateTime ExpiresAtUtc,
+    bool IsApproved = true,
+    string? Message = null
 );
 
 public record UserSummaryDto(
     string Id,
     string FullName,
     string Email,
-    string Role
+    string Role,
+    bool IsApproved = true
 );
 
 public record UpdateRoleRequest([Required] string Role);
