@@ -30,7 +30,7 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
     {
-        var existing = await _userManager.FindByEmailAsync(request.Email);
+        var existing = await _userManager.FindByEmailAsync(request.Email.Trim());
         if (existing != null)
             return Conflict(new { message = "An account with this email already exists." });
 
@@ -60,7 +60,7 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest request)
     {
-        var user = await _userManager.FindByEmailAsync(request.Email);
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim());
         if (user == null || !await _userManager.CheckPasswordAsync(user, request.Password))
             return Unauthorized(new { message = "Invalid email or password." });
 
@@ -78,11 +78,60 @@ public class AuthController : ControllerBase
         var users = await _userManager.Users.ToListAsync();
         var list = new List<UserSummaryDto>();
         foreach (var u in users)
-        {
-            var roles = await _userManager.GetRolesAsync(u);
-            list.Add(new UserSummaryDto(u.Id, u.FullName, u.Email ?? "", roles.FirstOrDefault() ?? UserRoles.Participant));
-        }
+            list.Add(await GetUserSummaryAsync(u));
         return Ok(list);
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<ActionResult<UserSummaryDto>> Me()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return Unauthorized();
+
+        return Ok(await GetUserSummaryAsync(user));
+    }
+
+    [Authorize]
+    [HttpPut("profile")]
+    public async Task<ActionResult<UserSummaryDto>> UpdateProfile(UpdateProfileRequest request)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return Unauthorized();
+
+        var fullName = request.FullName.Trim();
+        if (fullName.Length < 2)
+        {
+            ModelState.AddModelError(nameof(request.FullName), "Full name must be at least 2 characters.");
+            return ValidationProblem(ModelState);
+        }
+
+        user.FullName = fullName;
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+            return BadRequest(new { errors = result.Errors.Select(e => e.Description) });
+
+        return Ok(await GetUserSummaryAsync(user));
+    }
+
+    [Authorize]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return Unauthorized();
+
+        var result = await _userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+        if (!result.Succeeded)
+            return BadRequest(new { errors = result.Errors.Select(e => e.Description) });
+
+        return NoContent();
+    }
+
+    private async Task<UserSummaryDto> GetUserSummaryAsync(ApplicationUser user)
+    {
+        var roles = await _userManager.GetRolesAsync(user);
+        return new UserSummaryDto(user.Id, user.FullName, user.Email ?? "", roles.FirstOrDefault() ?? UserRoles.Participant);
     }
 
     [Authorize(Roles = UserRoles.SuperAdmin)]

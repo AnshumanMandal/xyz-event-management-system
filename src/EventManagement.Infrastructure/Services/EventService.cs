@@ -39,8 +39,7 @@ public class EventService : IEventService
 
     public async Task<EventResponse> CreateAsync(CreateEventRequest request, string organiserId)
     {
-        if (request.EndDateUtc <= request.StartDateUtc)
-            throw new ArgumentException("End date must be after start date.");
+        ValidateDates(request.StartDateUtc, request.EndDateUtc);
 
         var ev = new EventItem
         {
@@ -65,7 +64,7 @@ public class EventService : IEventService
         var ev = await _db.Events.Include(e => e.Bookings).FirstOrDefaultAsync(e => e.Id == id);
         if (ev == null) return null;
         if (!isAdmin && ev.OrganiserId != userId) throw new UnauthorizedAccessException("Not event owner.");
-        if (request.EndDateUtc <= request.StartDateUtc) throw new ArgumentException("End date must be after start date.");
+        ValidateDates(request.StartDateUtc, request.EndDateUtc);
 
         ev.Title = request.Title.Trim();
         ev.Description = request.Description.Trim();
@@ -110,6 +109,14 @@ public class EventService : IEventService
         _db.Events.Remove(ev);
         await _db.SaveChangesAsync();
         return true;
+    }
+
+    private static void ValidateDates(DateTime start, DateTime end)
+    {
+        if (start == default || end == default)
+            throw new ArgumentException("Start and end dates are required.");
+        if (end <= start)
+            throw new ArgumentException("End date must be after start date.");
     }
 
     private static EventResponse MapToResponse(EventItem ev)

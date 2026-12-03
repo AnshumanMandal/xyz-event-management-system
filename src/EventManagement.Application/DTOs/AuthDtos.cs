@@ -30,3 +30,10 @@ public record UserSummaryDto(
 );
 
 public record UpdateRoleRequest([Required] string Role);
+
+public record UpdateProfileRequest([Required, MaxLength(100)] string FullName);
+
+public record ChangePasswordRequest(
+    [Required] string CurrentPassword,
+    [Required, MinLength(8)] string NewPassword
+);
