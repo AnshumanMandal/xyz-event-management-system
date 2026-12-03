@@ -2,7 +2,9 @@ using System.Security.Claims;
 using EventManagement.Application.DTOs;
 using EventManagement.Application.Interfaces;
 using EventManagement.Domain.Enums;
+using EventManagement.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EventManagement.API.Controllers;
@@ -13,17 +15,21 @@ namespace EventManagement.API.Controllers;
 public class BookingsController : ControllerBase
 {
     private readonly IBookingService _bookings;
+    private readonly UserManager<ApplicationUser> _userManager;
 
-    public BookingsController(IBookingService bookings) => _bookings = bookings;
+    public BookingsController(IBookingService bookings, UserManager<ApplicationUser> userManager)
+    {
+        _bookings = bookings;
+        _userManager = userManager;
+    }
 
     [HttpPost("{eventId:guid}")]
     public async Task<ActionResult<BookingResponse>> Register(Guid eventId)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        var userName = User.FindFirstValue(ClaimTypes.Name) ?? "Participant";
-        var userEmail = User.FindFirstValue(ClaimTypes.Email) ?? "";
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return Unauthorized();
 
-        var (booking, error) = await _bookings.RegisterAsync(eventId, userId, userName, userEmail);
+        var (booking, error) = await _bookings.RegisterAsync(eventId, user.Id, user.FullName, user.Email ?? "");
         if (error != null) return BadRequest(new { message = error });
 
         return Ok(booking);

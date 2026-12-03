@@ -1,0 +1,176 @@
+const sessionKey = 'xyz_session';
+
+export const byId = id => document.getElementById(id);
+export const roleLabel = role => ({
+  SuperAdmin: 'Super admin',
+  EventOrganiser: 'Event organiser',
+  Participant: 'Participant'
+})[role] ?? role;
+
+export function readSession() {
+  try {
+    const session = JSON.parse(localStorage.getItem(sessionKey));
+    const parts = session.token.split('.');
+    if (parts.length !== 3 || parts.some(part => !/^[\w-]+$/.test(part))) return null;
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return Number.isFinite(payload.exp) && payload.exp * 1000 > Date.now() ? session : null;
+  } catch {
+    return null;
+  }
+}
+
+export function signOut() {
+  localStorage.removeItem(sessionKey);
+  location.replace('/login.html');
+}
+
+function errorMessage(data, response) {
+  if (data?.errors && typeof data.errors === 'object') {
+    const messages = Object.values(data.errors).flat().filter(value => typeof value === 'string');
+    if (messages.length) return messages.join('\n');
+  }
+
+  if (data?.message) return data.message;
+  if (response.status === 401) return 'Please sign in again.';
+  if (response.status === 403) return 'You don’t have permission for this action.';
+  if (response.status === 404) return 'The requested item was not found.';
+  return data?.detail || data?.title || 'The request failed (' + response.status + ').';
+}
+
+export async function api(path, { method = 'GET', body, authenticated = true, raw = false, signal } = {}) {
+  const headers = {};
+  const session = authenticated ? readSession() : null;
+  if (authenticated && !session) {
+    signOut();
+    throw new Error('Please sign in again.');
+  }
+  if (session) headers.Authorization = 'Bearer ' + session.token;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+  let response;
+  try {
+    response = await fetch('/api' + path, { method, headers, body: JSON.stringify(body), signal });
+  } catch (error) {
+    if (error.name === 'AbortError') throw error;
+    throw new Error('Couldn’t contact the server. Check your connection and try again.');
+  }
+
+  if (!response.ok) {
+    if (authenticated && response.status === 401) signOut();
+    const data = await response.json().catch(() => null);
+    throw new Error(errorMessage(data, response));
+  }
+  if (raw) return response;
+  return response.status === 204 ? null : response.json();
+}
+
+export function feedback(element, message = '', isError = true) {
+  element.textContent = message;
+  element.hidden = !message;
+  element.classList.toggle('success', !isError);
+}
+
+export async function withButton(button, action) {
+  button.disabled = true;
+  try {
+    return await action();
+  } finally {
+    button.disabled = false;
+  }
+}
+
+export function bindForm(form, action) {
+  const message = form.querySelector('[data-feedback]');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    feedback(message);
+    try {
+      await withButton(event.submitter || form.querySelector('[type="submit"]'), () => action(form, message));
+    } catch (error) {
+      feedback(message, error.message);
+    }
+  });
+}
+
+export function fieldError(field, message) {
+  field.focus();
+  throw new Error(message);
+}
+
+export function textValue(field, label, min = 1) {
+  const value = field.value.trim();
+  if (value.length < min) {
+    fieldError(field, min === 1 ? 'Enter ' + label + '.' : label + ' must be at least ' + min + ' characters.');
+  }
+  if (field.maxLength >= 0 && value.length > field.maxLength) {
+    fieldError(field, label + ' must be ' + field.maxLength + ' characters or fewer.');
+  }
+  return value;
+}
+
+const passwordRequirements = [
+  [value => value.length >= 8, '8 or more characters'],
+  [value => /[A-Z]/.test(value), 'an uppercase letter'],
+  [value => /[a-z]/.test(value), 'a lowercase letter'],
+  [value => /\d/.test(value), 'a digit']
+];
+
+function missingPasswordRequirements(value) {
+  return passwordRequirements.filter(([test]) => !test(value)).map(([, label]) => label);
+}
+
+export function validatePassword(field) {
+  const missing = missingPasswordRequirements(field.value);
+  if (missing.length) fieldError(field, 'Your password needs ' + missing.join(', ') + '.');
+}
+
+const demoAccounts = {
+  SuperAdmin: ['admin@xyzevents.com', 'Admin@12345'],
+  EventOrganiser: ['organiser@xyzevents.com', 'Organiser@12345'],
+  Participant: ['participant@xyzevents.com', 'Participant@12345']
+};
+
+function initialiseAuth(page) {
+  const form = byId('auth-form');
+  const { email, password, fullName, role } = form.elements;
+
+  if (page === 'login') {
+    const toggle = byId('toggle-password');
+    toggle.addEventListener('click', () => {
+      const visible = password.type === 'password';
+      password.type = visible ? 'text' : 'password';
+      toggle.textContent = visible ? 'Hide' : 'Show';
+    });
+
+    document.querySelectorAll('[data-demo]').forEach(button => button.addEventListener('click', () => {
+      [email.value, password.value] = demoAccounts[button.dataset.demo];
+      feedback(form.querySelector('[data-feedback]'));
+      form.querySelector('[type="submit"]').focus();
+    }));
+  } else {
+    password.addEventListener('input', () => {
+      const missing = missingPasswordRequirements(password.value);
+      byId('password-hint').textContent = missing.length
+        ? 'Still needed: ' + missing.join(', ') + '.'
+        : 'Meets the password requirements.';
+    });
+  }
+
+  bindForm(form, async () => {
+    const body = { email: email.value.trim(), password: password.value };
+    if (page === 'register') body.fullName = textValue(fullName, 'Full name', 2);
+    if (!body.email || !email.validity.valid) fieldError(email, 'Enter a valid email address.');
+    if (!body.password) fieldError(password, 'Enter your password.');
+    if (page === 'register') {
+      validatePassword(password);
+      if (!['Participant', 'EventOrganiser'].includes(role.value)) fieldError(role, 'Select a role.');
+      body.role = role.value;
+    }
+
+    const session = await api('/auth/' + page, { method: 'POST', body, authenticated: false });
+    localStorage.setItem(sessionKey, JSON.stringify(session));
+    location.replace('/index.html');
+  });
+}
+
+if (document.body.dataset.auth) initialiseAuth(document.body.dataset.auth);
