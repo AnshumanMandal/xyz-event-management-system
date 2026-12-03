@@ -45,12 +45,15 @@ public class BookingService : IBookingService
         return (MapToResponse(booking, ev), null);
     }
 
-    public async Task<(bool Success, string? Error)> CancelAsync(Guid bookingId, string userId, bool isPrivileged)
+    public async Task<(bool Success, string? Error)> CancelAsync(Guid bookingId, string userId, bool isAdmin, bool isOrganiser = false)
     {
         var booking = await _db.Bookings.Include(b => b.Event).FirstOrDefaultAsync(b => b.Id == bookingId);
         if (booking == null) return (false, "Booking not found.");
-        if (!isPrivileged && booking.ParticipantId != userId)
-            return (false, "You are not authorized to cancel this booking.");
+        var ownsBookingOrEvent = isOrganiser
+            ? booking.Event?.OrganiserId == userId
+            : booking.ParticipantId == userId;
+        if (!isAdmin && !ownsBookingOrEvent)
+            throw new UnauthorizedAccessException("You are not authorized to cancel this booking.");
         if (booking.Status == BookingStatus.Cancelled)
             return (false, "Booking is already cancelled.");
 

@@ -77,4 +77,43 @@ public class BookingServiceTests
         var promoted = await db.Bookings.FindAsync(b2.Booking.Id);
         Assert.Equal(BookingStatus.Confirmed, promoted!.Status);
     }
+
+    [Theory]
+    [InlineData("participant-1", false, false, true)]
+    [InlineData("participant-2", false, false, false)]
+    [InlineData("organiser-1", false, true, true)]
+    [InlineData("organiser-2", false, true, false)]
+    [InlineData("admin", true, false, true)]
+    public async Task Cancel_RequiresBookingOwnerOrEventManager(
+        string userId, bool isAdmin, bool isOrganiser, bool canCancel)
+    {
+        using var db = CreateDb();
+        var ev = new EventItem
+        {
+            Title = "Booking permissions workshop",
+            Category = "Workshop",
+            Location = "Online",
+            Capacity = 1,
+            Status = EventStatus.Published,
+            OrganiserId = "organiser-1"
+        };
+        db.Events.Add(ev);
+        await db.SaveChangesAsync();
+
+        var service = new BookingService(db);
+        var (booking, _) = await service.RegisterAsync(ev.Id, "participant-1", "Participant", "participant@test.com");
+        Assert.NotNull(booking);
+        if (canCancel)
+        {
+            var (success, error) = await service.CancelAsync(booking.Id, userId, isAdmin, isOrganiser);
+            Assert.True(success, error);
+        }
+        else
+        {
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => service.CancelAsync(booking.Id, userId, isAdmin, isOrganiser));
+        }
+
+        Assert.Equal(canCancel ? BookingStatus.Cancelled : BookingStatus.Confirmed, Assert.Single(db.Bookings).Status);
+    }
 }
