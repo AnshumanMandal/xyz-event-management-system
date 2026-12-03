@@ -145,9 +145,14 @@ label { display: grid; gap: .3rem; font-size: .92rem; font-weight: 650; }
 }
 .topbar-inner { min-height: 4.6rem; padding-block: .6rem; }
 .account { justify-content: end; }
-.account > div { display: grid; text-align: right; line-height: 1.3; overflow-wrap: anywhere; }
+.account-details { display: grid; gap: .24rem; text-align: right; line-height: 1.3; overflow-wrap: anywhere; }
+.account-identity { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: .35rem .55rem; }
 .account .small { color: #c8d4f1; }
 .account button { flex-shrink: 0; }
+.role-badge { padding: .18rem .55rem; border-radius: .3rem; font-size: .875rem; font-weight: 700; }
+.role-badge[data-role="SuperAdmin"] { color: #4b2778; background: #eee1ff; }
+.role-badge[data-role="EventOrganiser"] { color: #1d4290; background: #e1edff; }
+.role-badge[data-role="Participant"] { color: #235430; background: #dff2e0; }
 .workspace-nav { background: var(--paper); border-bottom: 1px solid var(--line); }
 .nav-inner { display: flex; gap: .7rem; overflow-x: auto; }
 .nav-inner button {
@@ -256,6 +261,7 @@ dialog::backdrop { background: #14264d9c; }
 @media (max-width: 29rem) {
   .form-grid { grid-template-columns: 1fr; }
   .topbar-inner { flex-wrap: wrap; }
-  .account > div { text-align: left; }
+  .account-details { text-align: left; }
+  .account-identity { justify-content: start; }
   .filters label:nth-child(2) { flex: 1 1 9rem; }
 }

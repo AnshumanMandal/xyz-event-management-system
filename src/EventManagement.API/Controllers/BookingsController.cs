@@ -23,6 +23,7 @@ public class BookingsController : ControllerBase
         _userManager = userManager;
     }
 
+    [Authorize(Roles = UserRoles.Participant)]
     [HttpPost("{eventId:guid}")]
     public async Task<ActionResult<BookingResponse>> Register(Guid eventId)
     {
@@ -39,14 +40,20 @@ public class BookingsController : ControllerBase
     public async Task<IActionResult> Cancel(Guid bookingId)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        var isPrivileged = User.IsInRole(UserRoles.SuperAdmin) || User.IsInRole(UserRoles.EventOrganiser);
-
-        var (success, error) = await _bookings.CancelAsync(bookingId, userId, isPrivileged);
-        if (!success) return BadRequest(new { message = error });
-
-        return NoContent();
+        try
+        {
+            var (success, error) = await _bookings.CancelAsync(bookingId, userId,
+                User.IsInRole(UserRoles.SuperAdmin), User.IsInRole(UserRoles.EventOrganiser));
+            if (!success) return BadRequest(new { message = error });
+            return NoContent();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
     }
 
+    [Authorize(Roles = UserRoles.Participant)]
     [HttpGet("my")]
     public async Task<ActionResult<List<BookingResponse>>> MyBookings()
     {

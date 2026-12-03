@@ -15,24 +15,27 @@
       <div class="wrap topbar-inner">
         <a class="brand" href="/index.html"><span class="brand-mark" aria-hidden="true">X</span> XYZ Events</a>
         <div class="account">
-          <div><strong id="account-name"></strong><span id="account-role" class="small"></span></div>
+          <div class="account-details">
+            <div class="account-identity"><strong id="account-name"></strong><span id="account-role" class="role-badge"></span></div>
+            <span id="account-subtitle" class="small"></span>
+          </div>
           <button type="button" class="secondary" id="sign-out">Sign out</button>
         </div>
       </div>
     </header>
     <nav class="workspace-nav" aria-label="Dashboard">
-      <div class="wrap nav-inner">
-        <button type="button" data-view="events" aria-controls="events" aria-current="page">Browse Events</button>
-        <button type="button" data-view="bookings" aria-controls="bookings">My Bookings</button>
-        <button type="button" data-view="manage" aria-controls="manage" data-staff hidden>Manage Events</button>
-        <button type="button" data-view="reports" aria-controls="reports" data-staff hidden>Reports</button>
-        <button type="button" data-view="users" aria-controls="users" data-admin hidden>User Management</button>
-        <button type="button" data-view="profile" aria-controls="profile">My Profile</button>
+      <div class="wrap nav-inner" id="workspace-nav">
+        <button type="button" data-view="events" aria-controls="events" hidden>Browse Events</button>
+        <button type="button" data-view="bookings" aria-controls="bookings" hidden>My Bookings</button>
+        <button type="button" data-view="manage" aria-controls="manage" hidden>Manage Events</button>
+        <button type="button" data-view="reports" aria-controls="reports" hidden>Reports</button>
+        <button type="button" data-view="users" aria-controls="users" hidden>Users (Admin)</button>
+        <button type="button" data-view="profile" aria-controls="profile" hidden>My Profile</button>
       </div>
     </nav>
     <main class="wrap workspace">
       <p id="notice" class="feedback notice" role="status" hidden></p>
-      <section id="events" data-panel aria-labelledby="events-heading">
+      <section id="events" data-panel hidden aria-labelledby="events-heading">
         <header class="section-head events-head">
           <div><h1 id="events-heading">Browse events</h1><p>Find an event and reserve your seat.</p></div>
         </header>

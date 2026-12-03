@@ -16,7 +16,7 @@ public interface IEventService
 public interface IBookingService
 {
     Task<(BookingResponse? Booking, string? Error)> RegisterAsync(Guid eventId, string userId, string userName, string userEmail);
-    Task<(bool Success, string? Error)> CancelAsync(Guid bookingId, string userId, bool isPrivileged);
+    Task<(bool Success, string? Error)> CancelAsync(Guid bookingId, string userId, bool isAdmin, bool isOrganiser = false);
     Task<List<BookingResponse>> GetMyBookingsAsync(string userId);
     Task<List<BookingResponse>> GetEventBookingsAsync(Guid eventId);
 }

@@ -1,6 +1,6 @@
 import {
   api, bindForm, byId, feedback, fieldError, readSession, roleLabel, signOut,
-  textValue, validatePassword, withButton
+  textValue, validatePassword, withButton, workspaces
 } from './app.js';
 
 const eventStatuses = ['Draft', 'Published', 'Cancelled', 'Completed'];
@@ -345,6 +345,8 @@ function renderProfile(account) {
   profile = account;
   byId('account-name').textContent = account.fullName;
   byId('account-role').textContent = roleLabel(account.role);
+  byId('account-role').dataset.role = account.role;
+  byId('account-subtitle').textContent = workspaces[account.role].subtitle;
   profileForm.elements.fullName.value = account.fullName;
   profileForm.elements.email.value = account.email;
 }
@@ -376,6 +378,7 @@ const viewLoaders = {
 };
 
 async function showView(view) {
+  if (!workspaces[profile?.role]?.views.includes(view)) return;
   feedback(notice);
   for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.id !== view;
   for (const button of document.querySelectorAll('[data-view]')) {
@@ -416,20 +419,22 @@ async function initialise() {
 
   try {
     const account = await api('/auth/me');
-    if (account.role !== session.role) {
+    if (account.role !== session.role || !Object.hasOwn(workspaces, account.role)) {
       signOut();
       return;
     }
 
     renderProfile(account);
-    const isAdmin = account.role === 'SuperAdmin';
-    document.querySelectorAll('[data-admin]').forEach(node => { node.hidden = !isAdmin; });
-    document.querySelectorAll('[data-staff]').forEach(node => {
-      node.hidden = !isAdmin && account.role !== 'EventOrganiser';
-    });
+    const nav = byId('workspace-nav');
+    const { views } = workspaces[account.role];
+    for (const view of views) {
+      const button = nav.querySelector('[data-view="' + view + '"]');
+      button.hidden = false;
+      nav.append(button);
+    }
     byId('session-status').hidden = true;
     byId('dashboard').hidden = false;
-    await showView('events');
+    await showView(views[0]);
   } catch (error) {
     const status = byId('session-status');
     status.replaceChildren(element('p', error.message), actionButton('Retry', initialise));

@@ -7,6 +7,21 @@ export const roleLabel = role => ({
   Participant: 'Participant'
 })[role] ?? role;
 
+export const workspaces = {
+  Participant: {
+    views: ['events', 'bookings', 'profile'],
+    subtitle: 'Browse events and manage your bookings'
+  },
+  EventOrganiser: {
+    views: ['manage', 'reports', 'profile'],
+    subtitle: 'Run events and track attendance'
+  },
+  SuperAdmin: {
+    views: ['reports', 'manage', 'users', 'profile'],
+    subtitle: 'Oversee events, reports, and user access'
+  }
+};
+
 export function readSession() {
   try {
     const session = JSON.parse(localStorage.getItem(sessionKey));
