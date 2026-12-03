@@ -3,7 +3,7 @@
 Wipro .NET COE Individual Capstone Project (Batch 2027).
 
 ## Overview
-A full-stack, role-based Event Management System built with **ASP.NET Core 8 Web API**, **Entity Framework Core**, **ASP.NET Identity + JWT**, **xUnit**, **GitHub Actions**, and **Microsoft Azure App Service**.
+A full-stack, role-based Event Management System built with **.NET 10 LTS**, **ASP.NET Core 10 Web API**, **Entity Framework Core 10**, **ASP.NET Identity + JWT**, **xUnit**, **GitHub Actions**, and **Microsoft Azure App Service**.
 
 ## Architecture (Clean Architecture)
 - `src/EventManagement.Domain`: Core entities (`EventItem`, `Booking`) and enums (`UserRoles`, `EventStatus`, `BookingStatus`).
@@ -19,6 +19,9 @@ A full-stack, role-based Event Management System built with **ASP.NET Core 8 Web
 - Public self-registration blocks `SuperAdmin` assignment. Secrets are injected via Azure App Settings / environment variables.
 
 ## Run Locally
+
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
+
 ```bash
 dotnet restore EventManagementSystem.sln
 dotnet test EventManagementSystem.sln
@@ -32,7 +35,7 @@ Open `https://localhost:5001` (or the printed HTTP URL) for the web app and `/sw
 - **Participant**: `participant@xyzevents.com` / `Participant@12345`
 
 ## Deploy to Azure App Service (Free Tier F1)
-1. Create an **Azure App Service** (.NET 8 LTS, Linux, Free F1 plan).
+1. Create a Linux **Azure App Service** on the Free F1 plan and select **.NET 10 (LTS)** as its runtime stack. Update an existing App Service to the same stack before deploying.
 2. In **Settings → Environment variables**, add:
    - `Jwt__Key`: `<strong-32+-char-random-secret>`
    - `DatabaseProvider`: `SqlServer` (if using Azure SQL) or `Sqlite` (zero-cost demo)

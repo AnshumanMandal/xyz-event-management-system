@@ -31,7 +31,7 @@ public static class DbSeeder
             db.Events.AddRange(
                 new EventItem
                 {
-                    Title = ".NET 8 Cloud Architecture Summit",
+                    Title = ".NET 10 Cloud Architecture Summit",
                     Description = "Deep dive into Clean Architecture, Azure App Service, and CI/CD pipelines.",
                     Category = "Conference",
                     Location = "Bengaluru Tech Park / Hybrid",
