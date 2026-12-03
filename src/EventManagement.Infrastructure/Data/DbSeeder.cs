@@ -15,6 +15,7 @@ public static class DbSeeder
     {
         await db.Database.EnsureCreatedAsync();
         await EnsureApprovalColumnAsync(db);
+        await EnsureNotificationsTableAsync(db);
 
         string[] roles = { UserRoles.SuperAdmin, UserRoles.EventOrganiser, UserRoles.Participant };
         foreach (var role in roles)
@@ -104,6 +105,46 @@ public static class DbSeeder
         {
             await db.Database.ExecuteSqlRawAsync(
                 "IF COL_LENGTH('dbo.AspNetUsers', 'IsApproved') IS NULL ALTER TABLE dbo.AspNetUsers ADD IsApproved bit NOT NULL CONSTRAINT DF_AspNetUsers_IsApproved DEFAULT 1;");
+        }
+    }
+
+    private static async Task EnsureNotificationsTableAsync(AppDbContext db)
+    {
+        if (db.Database.IsSqlite())
+        {
+            await db.Database.ExecuteSqlRawAsync("""
+                CREATE TABLE IF NOT EXISTS "Notifications" (
+                    "Id" TEXT NOT NULL CONSTRAINT "PK_Notifications" PRIMARY KEY,
+                    "UserId" TEXT NOT NULL,
+                    "Title" TEXT NOT NULL,
+                    "Message" TEXT NOT NULL,
+                    "Type" INTEGER NOT NULL,
+                    "IsRead" INTEGER NOT NULL,
+                    "CreatedAtUtc" TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS "IX_Notifications_UserId_IsRead_CreatedAtUtc"
+                ON "Notifications" ("UserId", "IsRead", "CreatedAtUtc");
+                """);
+        }
+        else if (db.Database.IsSqlServer())
+        {
+            await db.Database.ExecuteSqlRawAsync("""
+                IF OBJECT_ID(N'dbo.Notifications', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE [dbo].[Notifications] (
+                        [Id] uniqueidentifier NOT NULL,
+                        [UserId] nvarchar(450) NOT NULL,
+                        [Title] nvarchar(150) NOT NULL,
+                        [Message] nvarchar(1000) NOT NULL,
+                        [Type] int NOT NULL,
+                        [IsRead] bit NOT NULL,
+                        [CreatedAtUtc] datetime2 NOT NULL,
+                        CONSTRAINT [PK_Notifications] PRIMARY KEY ([Id])
+                    );
+                    CREATE INDEX [IX_Notifications_UserId_IsRead_CreatedAtUtc]
+                    ON [dbo].[Notifications] ([UserId], [IsRead], [CreatedAtUtc]);
+                END
+                """);
         }
     }
 }

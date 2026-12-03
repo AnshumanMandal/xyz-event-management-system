@@ -11,6 +11,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<EventItem> Events => Set<EventItem>();
     public DbSet<Booking> Bookings => Set<Booking>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -34,6 +35,15 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
             // Prevent duplicate active bookings at the database level
             entity.HasIndex(b => new { b.EventId, b.ParticipantId });
+        });
+
+        builder.Entity<Notification>(entity =>
+        {
+            entity.HasKey(n => n.Id);
+            entity.Property(n => n.UserId).IsRequired().HasMaxLength(450);
+            entity.Property(n => n.Title).IsRequired().HasMaxLength(150);
+            entity.Property(n => n.Message).IsRequired().HasMaxLength(1000);
+            entity.HasIndex(n => new { n.UserId, n.IsRead, n.CreatedAtUtc });
         });
     }
 }
