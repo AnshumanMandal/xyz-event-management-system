@@ -1,0 +1,56 @@
+name: Build, Test & Deploy to Azure
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore EventManagementSystem.sln
+
+      - name: Build solution
+        run: dotnet build EventManagementSystem.sln --configuration Release --no-restore
+
+      - name: Run unit tests
+        run: dotnet test EventManagementSystem.sln --configuration Release --no-build --verbosity normal
+
+      - name: Publish API artifact
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: dotnet publish src/EventManagement.API/EventManagement.API.csproj -c Release -o ./publish
+
+      - name: Upload artifact
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: xyzevents-webapp
+          path: ./publish
+
+  deploy-azure:
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: xyzevents-webapp
+          path: ./publish
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ secrets.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: ./publish

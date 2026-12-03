@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XYZ Events Pvt Ltd — Event Management System</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --accent:#38bdf8; --text:#f8fafc; --muted:#94a3b8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); }
+    header { display:flex; justify-content:space-between; align-items:center; padding:16px 24px; background:#020617; border-bottom:1px solid #334155; }
+    main { max-width:1100px; margin:24px auto; padding:0 16px; }
+    .card { background:var(--card); border:1px solid #334155; border-radius:10px; padding:18px; margin-bottom:18px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
+    input, select, textarea, button { padding:10px 12px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:var(--text); font-size:14px; }
+    button { background:var(--accent); color:#020617; font-weight:600; border:none; cursor:pointer; }
+    button.secondary { background:#334155; color:var(--text); }
+    button.danger { background:var(--err); color:#fff; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:12px; font-weight:600; background:#334155; }
+    .badge.ok { background:rgba(34,197,94,.2); color:var(--ok); }
+    .badge.warn { background:rgba(245,158,11,.2); color:var(--warn); }
+    .muted { color:var(--muted); font-size:13px; }
+    .hidden { display:none; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; }
+    th, td { text-align:left; padding:10px; border-bottom:1px solid #334155; font-size:14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>XYZ Events Pvt Ltd</strong> <span class="muted">| Event Management System</span></div>
+    <div id="userBar" class="row"></div>
+  </header>
+
+  <main>
+    <div id="msg" class="card hidden"></div>
+
+    <!-- Auth Section -->
+    <section id="authSection" class="grid">
+      <div class="card">
+        <h3>Login</h3>
+        <div class="row" style="flex-direction:column;align-items:stretch;">
+          <input id="loginEmail" placeholder="Email" value="participant@xyzevents.com" />
+          <input id="loginPassword" type="password" placeholder="Password" value="Participant@12345" />
+          <button onclick="login()">Sign In</button>
+        </div>
+        <p class="muted" style="margin-top:12px;">
+          Seeded accounts:<br/>
+          Admin: admin@xyzevents.com / Admin@12345<br/>
+          Organiser: organiser@xyzevents.com / Organiser@12345<br/>
+          Participant: participant@xyzevents.com / Participant@12345
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Register</h3>
+        <div class="row" style="flex-direction:column;align-items:stretch;">
+          <input id="regName" placeholder="Full Name" />
+          <input id="regEmail" placeholder="Email" />
+          <input id="regPassword" type="password" placeholder="Password (min 8 chars, 1 upper, 1 digit)" />
+          <select id="regRole">
+            <option value="Participant">Participant</option>
+            <option value="EventOrganiser">Event Organiser</option>
+          </select>
+          <button onclick="register()">Create Account</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- App Section -->
+    <section id="appSection" class="hidden">
+      <div class="row" style="margin-bottom:16px;">
+        <button onclick="showTab('events')">Events</button>
+        <button class="secondary" onclick="showTab('bookings')">My Bookings</button>
+        <button id="btnOrganiser" class="secondary hidden" onclick="showTab('manage')">Manage Events</button>
+        <button id="btnReports" class="secondary hidden" onclick="showTab('reports')">Reports</button>
+        <button id="btnUsers" class="secondary hidden" onclick="showTab('users')">Users (Admin)</button>
+      </div>
+
+      <div id="tab-events">
+        <div class="card row">
+          <input id="searchBox" placeholder="Search title or location..." oninput="loadEvents()" style="flex:1;" />
+          <button onclick="loadEvents()">Refresh</button>
+        </div>
+        <div id="eventsList" class="grid"></div>
+      </div>
+
+      <div id="tab-bookings" class="hidden card">
+        <h3>My Booking History</h3>
+        <div id="bookingsList"></div>
+      </div>
+
+      <div id="tab-manage" class="hidden card">
+        <h3>Create Event</h3>
+        <div class="grid">
+          <input id="evTitle" placeholder="Event Title" />
+          <input id="evCategory" placeholder="Category (Conference, Workshop, Hackathon)" value="Workshop" />
+          <input id="evLocation" placeholder="Location" />
+          <input id="evCapacity" type="number" placeholder="Capacity" value="50" />
+          <input id="evStart" type="datetime-local" />
+          <input id="evEnd" type="datetime-local" />
+        </div>
+        <textarea id="evDesc" placeholder="Description" style="width:100%;margin-top:10px;" rows="3"></textarea>
+        <button style="margin-top:10px;" onclick="createEvent()">Create Draft Event</button>
+        <h3 style="margin-top:24px;">All Events (Draft & Published)</h3>
+        <div id="manageEventsList"></div>
+      </div>
+
+      <div id="tab-reports" class="hidden card">
+        <h3>Attendance & Occupancy Dashboard</h3>
+        <div id="reportSummary" class="grid"></div>
+        <div id="reportTable"></div>
+      </div>
+
+      <div id="tab-users" class="hidden card">
+        <h3>User Role Management</h3>
+        <div id="usersList"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API = '/api';
+    let session = JSON.parse(localStorage.getItem('xyz_session') || 'null');
+
+    function notify(text, isErr = false) {
+      const el = document.getElementById('msg');
+      el.textContent = text;
+      el.style.borderColor = isErr ? '#ef4444' : '#22c55e';
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    async function apiFetch(path, opts = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      if (session?.token) headers['Authorization'] = `Bearer ${session.token}`;
+      const res = await fetch(API + path, { ...opts, headers });
+      if (res.status === 204) return null;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || (data.errors ? data.errors.join(', ') : 'Request failed'));
+      return data;
+    }
+
+    async function login() {
+      try {
+        session = await apiFetch('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email: loginEmail.value, password: loginPassword.value })
+        });
+        localStorage.setItem('xyz_session', JSON.stringify(session));
+        renderAuthState();
+        notify('Signed in as ' + session.fullName);
+      } catch (e) { notify(e.message, true); }
+    }
+
+    async function register() {
+      try {
+        session = await apiFetch('/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({ fullName: regName.value, email: regEmail.value, password: regPassword.value, role: regRole.value })
+        });
+        localStorage.setItem('xyz_session', JSON.stringify(session));
+        renderAuthState();
+        notify('Account created!');
+      } catch (e) { notify(e.message, true); }
+    }
+
+    function logout() {
+      session = null;
+      localStorage.removeItem('xyz_session');
+      renderAuthState();
+    }
+
+    function renderAuthState() {
+      const bar = document.getElementById('userBar');
+      if (!session) {
+        bar.innerHTML = '<span class="muted">Not signed in</span>';
+        authSection.classList.remove('hidden');
+        appSection.classList.add('hidden');
+        return;
+      }
+      bar.innerHTML = `<span class="badge ok">${session.role}</span> <span>${session.fullName}</span> <button class="secondary" onclick="logout()">Logout</button>`;
+      authSection.classList.add('hidden');
+      appSection.classList.remove('hidden');
+
+      const isOrg = session.role === 'EventOrganiser' || session.role === 'SuperAdmin';
+      const isAdmin = session.role === 'SuperAdmin';
+      btnOrganiser.classList.toggle('hidden', !isOrg);
+      btnReports.classList.toggle('hidden', !isOrg);
+      btnUsers.classList.toggle('hidden', !isAdmin);
+
+      showTab('events');
+    }
+
+    function showTab(name) {
+      ['events','bookings','manage','reports','users'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+      });
+      if (name === 'events') loadEvents();
+      if (name === 'bookings') loadBookings();
+      if (name === 'manage') loadManageEvents();
+      if (name === 'reports') loadReports();
+      if (name === 'users') loadUsers();
+    }
+
+    async function loadEvents() {
+      const q = encodeURIComponent(searchBox.value || '');
+      const list = await apiFetch('/events?search=' + q);
+      eventsList.innerHTML = list.map(ev => `
+        <div class="card">
+          <div class="row" style="justify-content:space-between;">
+            <span class="badge">${ev.category}</span>
+            <span class="badge ${ev.availableSeats > 0 ? 'ok' : 'warn'}">${ev.availableSeats > 0 ? ev.availableSeats + ' seats left' : 'Waitlist open'}</span>
+          </div>
+          <h3>${ev.title}</h3>
+          <p class="muted">${ev.description}</p>
+          <p class="muted">${ev.location} • ${new Date(ev.startDateUtc).toLocaleString()}</p>
+          <p class="muted">Confirmed: ${ev.confirmedCount}/${ev.capacity} | Waitlisted: ${ev.waitlistedCount}</p>
+          <button onclick="bookEvent('${ev.id}')">${ev.availableSeats > 0 ? 'Register Now' : 'Join Waitlist'}</button>
+        </div>
+      `).join('') || '<p class="muted">No published events found.</p>';
+    }
+
+    async function bookEvent(eventId) {
+      try {
+        const res = await apiFetch('/bookings/' + eventId, { method: 'POST' });
+        const label = res.status === 0 ? 'Confirmed' : 'Waitlisted';
+        notify(`Booking ${label} for ${res.eventTitle}`);
+        loadEvents();
+      } catch (e) { notify(e.message, true); }
+    }
+
+    async function loadBookings() {
+      const list = await apiFetch('/bookings/my');
+      const statusMap = ['Confirmed', 'Waitlisted', 'Cancelled'];
+      bookingsList.innerHTML = `<table><thead><tr><th>Event</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody>` +
+        list.map(b => `<tr>
+          <td>${b.eventTitle}</td>
+          <td>${new Date(b.eventStartDateUtc).toLocaleString()}</td>
+          <td><span class="badge">${statusMap[b.status]}</span></td>
+          <td>${b.status !== 2 ? `<button class="danger" onclick="cancelBooking('${b.id}')">Cancel</button>` : '-'}</td>
+        </tr>`).join('') + '</tbody></table>';
+    }
+
+    async function cancelBooking(id) {
+      try {
+        await apiFetch('/bookings/' + id, { method: 'DELETE' });
+        notify('Booking cancelled.');
+        loadBookings();
+      } catch (e) { notify(e.message, true); }
+    }
+
+    async function createEvent() {
+      try {
+        await apiFetch('/events', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: evTitle.value, description: evDesc.value, category: evCategory.value,
+            location: evLocation.value, capacity: Number(evCapacity.value),
+            startDateUtc: new Date(evStart.value).toISOString(),
+            endDateUtc: new Date(evEnd.value).toISOString()
+          })
+        });
+        notify('Draft event created.');
+        loadManageEvents();
+      } catch (e) { notify(e.message, true); }
+    }
+
+    async function loadManageEvents() {
+      const list = await apiFetch('/events?includeAll=true');
+      const st = ['Draft','Published','Cancelled','Completed'];
+      manageEventsList.innerHTML = `<table><thead><tr><th>Title</th><th>Status</th><th>Seats</th><th>Actions</th></tr></thead><tbody>` +
+        list.map(ev => `<tr>
+          <td>${ev.title}</td>
+          <td><span class="badge">${st[ev.status]}</span></td>
+          <td>${ev.confirmedCount}/${ev.capacity}</td>
+          <td class="row">
+            ${ev.status === 0 ? `<button onclick="publishEvent('${ev.id}')">Publish</button>` : ''}
+            <button class="danger" onclick="deleteEvent('${ev.id}')">Delete</button>
+          </td>
+        </tr>`).join('') + '</tbody></table>';
+    }
+
+    async function publishEvent(id) {
+      await apiFetch(`/events/${id}/publish`, { method: 'POST' });
+      notify('Event published!');
+      loadManageEvents();
+    }
+
+    async function deleteEvent(id) {
+      await apiFetch(`/events/${id}`, { method: 'DELETE' });
+      notify('Event deleted.');
+      loadManageEvents();
+    }
+
+    async function loadReports() {
+      const r = await apiFetch('/reports/dashboard');
+      reportSummary.innerHTML = `
+        <div class="card"><div class="muted">Total Events</div><h2>${r.totalEvents}</h2></div>
+        <div class="card"><div class="muted">Published</div><h2>${r.publishedEvents}</h2></div>
+        <div class="card"><div class="muted">Confirmed Bookings</div><h2>${r.totalConfirmedBookings}</h2></div>
+        <div class="card"><div class="muted">Waitlisted</div><h2>${r.totalWaitlistedBookings}</h2></div>`;
+      reportTable.innerHTML = `<table><thead><tr><th>Event</th><th>Category</th><th>Confirmed / Cap</th><th>Waitlist</th><th>Occupancy</th></tr></thead><tbody>` +
+        r.eventBreakdown.map(e => `<tr><td>${e.title}</td><td>${e.category}</td><td>${e.confirmed}/${e.capacity}</td><td>${e.waitlisted}</td><td>${e.occupancyPercent}%</td></tr>`).join('') +
+        '</tbody></table>';
+    }
+
+    async function loadUsers() {
+      const users = await apiFetch('/auth/users');
+      usersList.innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Change Role</th></tr></thead><tbody>` +
+        users.map(u => `<tr>
+          <td>${u.fullName}</td><td>${u.email}</td><td>${u.role}</td>
+          <td>
+            <select onchange="changeRole('${u.id}', this.value)">
+              <option ${u.role==='Participant'?'selected':''}>Participant</option>
+              <option ${u.role==='EventOrganiser'?'selected':''}>EventOrganiser</option>
+              <option ${u.role==='SuperAdmin'?'selected':''}>SuperAdmin</option>
+            </select>
+          </td>
+        </tr>`).join('') + '</tbody></table>';
+    }
+
+    async function changeRole(userId, role) {
+      await apiFetch(`/auth/users/${userId}/role`, { method: 'PUT', body: JSON.stringify({ role }) });
+      notify('Role updated to ' + role);
+    }
+
+    renderAuthState();
+  </script>
+</body>
+</html>
