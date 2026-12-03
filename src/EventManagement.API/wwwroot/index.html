@@ -107,7 +107,10 @@
       </div>
 
       <div id="tab-reports" class="hidden card">
-        <h3>Attendance & Occupancy Dashboard</h3>
+        <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+          <h3 style="margin:0;">Attendance & Occupancy Dashboard</h3>
+          <button onclick="downloadCsvReport()">Download CSV Report</button>
+        </div>
         <div id="reportSummary" class="grid"></div>
         <div id="reportTable"></div>
       </div>
@@ -303,6 +306,32 @@
       reportTable.innerHTML = `<table><thead><tr><th>Event</th><th>Category</th><th>Confirmed / Cap</th><th>Waitlist</th><th>Occupancy</th></tr></thead><tbody>` +
         r.eventBreakdown.map(e => `<tr><td>${e.title}</td><td>${e.category}</td><td>${e.confirmed}/${e.capacity}</td><td>${e.waitlisted}</td><td>${e.occupancyPercent}%</td></tr>`).join('') +
         '</tbody></table>';
+    }
+
+    async function downloadCsvReport() {
+      try {
+        if (!session?.token) throw new Error('Please sign in first.');
+        const res = await fetch(API + '/reports/export', {
+          headers: { 'Authorization': `Bearer ${session.token}` }
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || `Export failed (${res.status})`);
+        }
+        const blob = await res.blob();
+        const disposition = res.headers.get('Content-Disposition') || '';
+        const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/i);
+        const filename = match ? match[1].replace(/['"]/g, '') : 'event-attendance-report.csv';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        notify('CSV report downloaded.');
+      } catch (e) { notify(e.message, true); }
     }
 
     async function loadUsers() {
