@@ -87,10 +87,12 @@ The container exposes port `8080`:
 | Reports | `GET /api/reports/dashboard`, `GET /api/reports/export` |
 | Health | `GET /health` |
 
+
 ## CI/CD & Azure Deployment
 
 - **Pull Request CI** ([pr-ci.yml](.github/workflows/pr-ci.yml)): Builds `frontend/`, restores & builds `.NET 10` in Release mode, runs xUnit tests with `XPlat Code Coverage`, uploads coverage artifacts, and validates `docker build`.
 - **Main CD Pipeline** ([ci-cd.yml](.github/workflows/ci-cd.yml)): Runs full build, tests + coverage, publishes API + React `wwwroot`, validates `docker build`, and deploys to Azure App Service.
+
 
 ### Azure App Service Setup
 1. Create a Linux Azure App Service with **.NET 10 (LTS)**.
