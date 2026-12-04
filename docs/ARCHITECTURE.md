@@ -74,6 +74,10 @@ sequenceDiagram
 
 ## 7. Azure App Service Deployment & Screenshots
 
+- **Live Web App**: https://xyzevents-anshuman-2027-a6hgc0cvawa0b3dn.centralindia-01.azurewebsites.net/
+- **Health Endpoint**: https://xyzevents-anshuman-2027-a6hgc0cvawa0b3dn.centralindia-01.azurewebsites.net/health
+- **Swagger UI**: https://xyzevents-anshuman-2027-a6hgc0cvawa0b3dn.centralindia-01.azurewebsites.net/swagger
+
 1. Provision a Linux Azure App Service running **.NET 10 (LTS)** (Free F1 or higher).
 2. Configure Application Settings: `Jwt__Key`, `DatabaseProvider` (`Sqlite` or `SqlServer`), `ConnectionStrings__DefaultConnection`.
 3. Add `AZURE_WEBAPP_NAME` and `AZURE_WEBAPP_PUBLISH_PROFILE` in GitHub repository Actions secrets and push to `main`.

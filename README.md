@@ -2,6 +2,11 @@
 
 Wipro .NET COE Individual Capstone Project (Batch 2027).
 
+**Live Deployment (Azure App Service):**
+- **Web App**: https://xyzevents-anshuman-2027-a6hgc0cvawa0b3dn.centralindia-01.azurewebsites.net/
+- **Health Check**: https://xyzevents-anshuman-2027-a6hgc0cvawa0b3dn.centralindia-01.azurewebsites.net/health
+- **Swagger API Docs**: https://xyzevents-anshuman-2027-a6hgc0cvawa0b3dn.centralindia-01.azurewebsites.net/swagger
+
 A full-stack, role-based Event Management System built with **.NET 10 LTS (ASP.NET Core Web API + Clean Architecture)**, **React 19 + Vite SPA**, **Entity Framework Core 10**, **ASP.NET Identity + JWT**, **Docker**, **GitHub Actions CI/CD**, and **Microsoft Azure App Service**.
 
 ## Tech Stack
